@@ -4,10 +4,9 @@ Dokumen ini berisi poin bicara untuk setiap slide di
 `ppt/Q_Learning_Presentasi.pptx`.
 
 ## Slide 1 — Cover
-- Perkenalkan judul: **Q-Learning — Reinforcement Learning untuk Menyelesaikan Labirin**.
+- Perkenalkan judul: **Q-Learning — dari labirin 8×8 ke TurtleBot3 World di Gazebo**.
 - Tugas kelompok mata kuliah Robot Industri.
-- Sampaikan bahwa demo yang dibuat adalah implementasi tabular Q-Learning dari nol
-  pada labirin 8×8.
+- Sampaikan bahwa demo dibuat dengan tabular Q-Learning dari nol (Python + ROS 2).
 
 ## Slide 2 — Apa Itu Reinforcement Learning?
 - RL adalah cabang AI di mana agent belajar dari **interaksi** dengan environment.
@@ -43,7 +42,8 @@ Dokumen ini berisi poin bicara untuk setiap slide di
 - **Eksplorasi (ε)**: pilih aksi acak untuk mencoba hal baru.
 - **Eksploitasi (1−ε)**: pilih aksi dengan Q tertinggi.
 - Strategi **ε-greedy**: dengan peluang ε eksplorasi, selain itu eksploitasi.
-- Pada proyek ini ε dimulai dari 1.0 lalu turun 0.985 tiap episode hingga minimum 0.05.
+- Pada labirin 8×8: ε turun dari 1.0 ke 0.05 (decay 0.985 per episode).
+- Pada peta TurtleBot3: ε turun dari 1.0 ke 0.02 (decay 0.992 per episode).
 - Tujuannya: banyak eksplorasi di awal, lalu fokus memanfaatkan pengetahuan di akhir.
 
 ## Slide 7 — Algoritma Q-Learning
@@ -82,9 +82,20 @@ Dokumen ini berisi poin bicara untuk setiap slide di
 - Tekankan bahwa agent menemukan jalur optimal tanpa diberi tahu peta jalur;
   ia hanya belajar dari reward.
 
-## Slide 12 — Q-Learning di TurtleBot3 + Peta TurtleBot3 World
+## Slide 12 — Training Q-Learning pada Peta (Offline)
+- Peta yang sama dengan proyek A*: `turtlebot3_world.yaml` + `.pgm`.
+- Occupancy grid di-inflate sesuai radius robot `0.105 + 0.02 m`, lalu
+  di-downsample 4× menjadi grid 24×26 (0.20 m/sel, 300 sel bebas).
+- Satu Q-table per leg: START→P1→P2→P3→P4.
+- Training offline di Python: 1200 episode per leg, α = 0.1, γ = 0.97,
+  ε 1.0 → 0.02 (decay 0.992).
+- Reward: -1 langkah, -5 dinding, +100 goal. Update Bellman per aksi.
+- Output: `q_tables.npz`, `map_route.png`, `map_policy_*.png`,
+  `map_learning_curves.png`, `history.csv`, `metrics.json`.
+- Tekankan: training tidak memakai Gazebo; Q-table dibekukan saat misi.
+
+## Slide 13 — Q-Learning di TurtleBot3 + Peta TurtleBot3 World
 - Tunjukkan peta `turtlebot3_world` yang sama dengan proyek A*.
-- Grid kasar 24×26 (resolusi 0.20 m), 300 sel bebas, inflasi radius robot.
 - Empat leg dilatih masing-masing: START→P1 (25 langkah), P1→P2 (17),
   P2→P3 (6), P3→P4 (19) — semuanya sama dengan jalur terpendek BFS.
 - Eksekusi di Gazebo memakai node `tb3_qlearning_nav` dengan pure pursuit.
@@ -93,7 +104,31 @@ Dokumen ini berisi poin bicara untuk setiap slide di
 - Hasil uji: keempat goal SUCCEEDED; log di
   `results_map/turtlebot_mission_log.csv`.
 
-## Slide 13 — Kelebihan, Kekurangan, dan Perbandingan
+## Slide 14 — Arsitektur Sistem ROS 2: Training → Navigasi
+- Jelaskan alur diagram: peta → training offline → `q_tables.npz` →
+  `qlearning_navigator` → `/cmd_vel` → Gazebo → `/scan`, `/tf` → RViz.
+- Topik utama: `/map`, `/qlearning_path`, `/qlearning_status`, `/cmd_vel`.
+- Kontrol: pure pursuit lookahead 0.35 m, max 0.15 m/s, toleransi goal 0.08 m,
+  final yaw alignment, jeda 1 s antar goal.
+- Perbaikan RViz: frame TF tanpa leading slash (`base_scan`) dan OccupancyGrid
+  disusun bottom-up (`flipud`) agar peta sejajar LaserScan.
+- Hanya boleh ada satu simulasi berjalan agar tidak ada dua sumber `/tf` dan `/scan`.
+
+## Slide 15 — Mengubah Waypoint & Mencari Koordinat
+- File CSV: `ros2_ws/src/tb3_qlearning_nav/config/waypoints_demo.csv`
+  (salinan training di `config/waypoints_demo.csv`).
+- Format `name,x,y,yaw_rad`; urutan baris = urutan misi.
+- Mencari koordinat:
+  - RViz tool **Publish Point** → `ros2 topic echo /clicked_point`.
+  - Lihat sumbu x/y di `results_map/map_route.png`.
+  - Cek titik bebas dengan `MapGridWorld.is_free()`.
+  - Posisi robot: `ros2 run tf2_ros tf2_echo map base_footprint`.
+- Alur: edit CSV → `python3 -m qlearning.train_map` (opsional `--episodes 2000`)
+  → `q_tables.npz` otomatis tersalin → jalankan ulang launch.
+- Catatan: goal harus di area putih; 2D Goal Pose hanya untuk goal terlatih;
+  berbeda dengan A*, Q-Learning wajib training ulang untuk goal baru.
+
+## Slide 16 — Kelebihan, Kekurangan, dan Perbandingan
 - Kelebihan: sederhana, interpretable, model-free, cukup untuk masalah diskret kecil.
 - Kekurangan: hanya untuk state/aksi diskret, tabel membesar jika state banyak,
   kurang cocok untuk input kontinu/gambar.
@@ -103,20 +138,22 @@ Dokumen ini berisi poin bicara untuk setiap slide di
   - DDPG/TD3/SAC = actor-critic untuk aksi kontinu.
 - Q-Learning adalah fondasi konseptual bagi banyak algoritma value-based.
 
-## Slide 14 — Kesimpulan & Demo
+## Slide 17 — Kesimpulan & Demo
 - Q-Learning belajar dari pengalaman dan reward melalui update Bellman.
 - Pada labirin 8×8, agent berhasil menemukan jalur optimal 14 langkah.
 - Pada TurtleBot3 + peta A*, keempat goal berhasil dieksekusi di Gazebo.
+- Waypoint dapat diubah lewat CSV lalu training ulang.
 - Keterbatasan Q-table membuka jalan ke DQN, PPO, DDPG, TD3, dan SAC.
-- Demo: jalankan `python3 -m qlearning.train`, `python3 -m qlearning.train_map`,
+- Demo: `python3 -m qlearning.train`, `python3 -m qlearning.train_map`,
   atau `ros2 launch tb3_qlearning_nav qlearning_nav.launch.py sim:=true autostart:=true`.
 - Tutup dengan terima kasih dan sesi tanya jawab.
 
 ## Pertanyaan yang mungkin ditanya
 
-**Kenapa α = 0.1 dan γ = 0.95?**
-α 0.1 memberi update stabil; γ 0.95 membuat reward goal tetap bernilai cukup besar
-meski jalurnya 14 langkah (0.95^14 ≈ 0.49).
+**Kenapa α = 0.1, γ = 0.95 (labirin) dan γ = 0.97 (peta)?**
+α 0.1 memberi update stabil. γ 0.95 membuat reward goal tetap cukup besar untuk
+jalur 14 langkah (0.95^14 ≈ 0.49), sedangkan γ 0.97 dipakai di peta karena jalur
+antargoal bisa sampai 25 langkah (0.97^25 ≈ 0.47).
 
 **Apa bedanya Q-Learning dengan DQN?**
 DQN mengganti Q-table dengan neural network sehingga bisa menangani state

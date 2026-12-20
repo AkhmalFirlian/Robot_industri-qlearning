@@ -8,7 +8,7 @@ Isi proyek ini:
 - Implementasi **tabular Q-Learning** dari nol (Python + NumPy).
 - Lingkungan **labirin 8×8** (state diskret, 4 aksi).
 - Training, evaluasi, dan visualisasi hasil.
-- **Presentasi PPT** siap pakai: `ppt/Q_Learning_Presentasi.pptx`.
+- **Presentasi PPT** 17 slide: `ppt/Q_Learning_Presentasi.pptx` (naskah: `docs/naskah_presentasi.md`).
 - Naskah presentasi: `docs/naskah_presentasi.md`.
 - Unit test: 24 test.
 
@@ -212,8 +212,9 @@ Hasil training peta (`results_map/metrics.json`):
 | P4 | P3 → (-2.25, -0.15) | 19 | 19 | 100% |
 
 File hasil: `results_map/map_route.png` (rute 4 goal di peta),
-`results_map/map_policy.png` (kebijakan Q-Learning), 
-`results_map/map_learning_curves.png` (kurva belajar), dan
+`results_map/map_policy.png` (kebijakan Q-Learning),
+`results_map/map_learning_curves.png` (kurva belajar),
+`results_map/ros_architecture.png` (diagram alur ROS 2), dan
 `results_map/turtlebot_mission_log.csv` (log uji Gazebo: semua goal SUCCEEDED).
 
 ### Build ROS 2 workspace (sekali)

@@ -20,6 +20,7 @@ from .agent import QLearningAgent
 from .env import ACTION_NAMES
 from .map_env import MapGridWorld
 from .visualize_map import (
+    make_ros_architecture_diagram,
     plot_map_learning_curves,
     plot_map_policy,
     plot_map_route,
@@ -318,6 +319,7 @@ def train_map(
     # Figures
     plot_map_route(env, legs, out_dir / "map_route.png")
     plot_map_learning_curves(histories, out_dir / "map_learning_curves.png")
+    make_ros_architecture_diagram(out_dir / "ros_architecture.png")
     for leg in legs:
         name = str(leg["name"])
         plot_map_policy(

@@ -11,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import ListedColormap
-from matplotlib.patches import Patch
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch
 
 from .env import ACTIONS, ACTION_SYMBOLS
 from .map_env import MapGridWorld, FREE, OCCUPIED, UNKNOWN
@@ -243,5 +243,77 @@ def plot_map_learning_curves(
     fig.suptitle("Kurva Belajar Q-Learning pada Peta TurtleBot3 World",
                  color=NAVY, fontsize=14, fontweight="bold", x=0.02, ha="left")
     fig.tight_layout(rect=(0, 0, 1, 0.96))
+    fig.savefig(out_path, dpi=160, facecolor=WHITE)
+    plt.close(fig)
+
+
+def make_ros_architecture_diagram(out_path: str | Path) -> None:
+    """Simple block diagram: training -> q_tables -> ROS node -> Gazebo/RViz."""
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, ax = plt.subplots(figsize=(11.8, 5.3), dpi=160)
+    fig.patch.set_facecolor(WHITE)
+    ax.set_xlim(0, 12)
+    ax.set_ylim(0, 5.5)
+    ax.axis("off")
+
+    def box(x, y, w, h, title, body, accent, fill="#F8FAFC"):
+        patch = FancyBboxPatch((x, y), w, h,
+                               boxstyle="round,pad=0.06,rounding_size=0.12",
+                               linewidth=1.2, edgecolor="#CBD5E1",
+                               facecolor=fill, zorder=2)
+        ax.add_patch(patch)
+        ax.add_patch(FancyBboxPatch((x, y + h - 0.14), w, 0.14,
+                                    boxstyle="square,pad=0",
+                                    linewidth=0, facecolor=accent, zorder=3))
+        ax.text(x + w / 2, y + h - 0.40, title, ha="center", va="center",
+                fontsize=11.5, fontweight="bold", color=NAVY, zorder=4)
+        ax.text(x + w / 2, y + (h - 0.35) / 2 - 0.05, body, ha="center",
+                va="center", fontsize=9.2, color=SLATE, zorder=4,
+                linespacing=1.35)
+
+    def arrow(x0, y0, x1, y1, color=TEAL, style="-|>", dashed=False, label=None,
+              lx=None, ly=None, lsize=8.5, lcolor=None):
+        ax.add_patch(FancyArrowPatch(
+            (x0, y0), (x1, y1), arrowstyle=style, mutation_scale=16,
+            linewidth=2.0, color=color, zorder=1,
+            linestyle=(0, (4, 3)) if dashed else "solid",
+        ))
+        if label:
+            ax.text(lx if lx is not None else (x0 + x1) / 2,
+                    ly if ly is not None else (y0 + y1) / 2 + 0.10,
+                    label, ha="center", va="center", fontsize=lsize,
+                    color=lcolor or color, fontweight="bold", zorder=5)
+
+    # Top row: offline pipeline
+    box(0.25, 4.05, 2.25, 1.15, "Peta TurtleBot3", "turtlebot3_world\n.yaml + .pgm", CYAN)
+    box(3.10, 4.05, 2.55, 1.15, "Training Offline", "Python + NumPy\n1200 episode / leg", TEAL)
+    box(6.25, 4.05, 2.35, 1.15, "q_tables.npz", "Q-table 624×4\n+ metadata peta", PURPLE)
+    box(9.25, 4.05, 2.45, 1.15, "qlearning_navigator", "rollout greedy\n+ pure pursuit", GREEN)
+
+    arrow(2.50, 4.62, 3.10, 4.62)
+    arrow(5.65, 4.62, 6.25, 4.62)
+    arrow(8.60, 4.62, 9.25, 4.62)
+
+    # Bottom row: run-time loop
+    box(9.25, 1.55, 2.45, 1.15, "Gazebo TurtleBot3", "gerak robot\n/odom, /scan, /tf", AMBER)
+    box(5.85, 1.55, 2.55, 1.15, "TF & Sensor", "map→odom→base_footprint\n→base_link→base_scan", RED)
+    box(1.80, 1.55, 3.00, 1.15, "RViz", "/map • /qlearning_path\n/qlearning_status • /scan", TEAL)
+
+    arrow(10.48, 4.05, 10.48, 2.70, label="/cmd_vel", lx=11.10, ly=3.35)
+    arrow(9.25, 2.12, 8.40, 2.12, label="/scan, /tf", ly=2.42)
+    arrow(5.85, 2.12, 4.80, 2.12, label="TF", ly=2.42)
+    arrow(6.65, 2.70, 9.40, 4.05, color="#7C3AED", dashed=True,
+          label="pose robot (TF)", lx=7.75, ly=3.52, lcolor="#5B21B6")
+
+    ax.text(0.25, 0.68,
+            "Training offline tidak memerlukan Gazebo.  Saat demo, Q-table dibekukan: node hanya menjalankan kebijakan greedy.",
+            fontsize=9.5, color=SLATE)
+    ax.text(0.25, 0.28,
+            "Perbaikan RViz: frame TF tanpa leading slash (base_scan) dan OccupancyGrid disusun bottom-up (flipud) agar peta sejajar LaserScan.",
+            fontsize=9.5, color=TEAL)
+
+    fig.tight_layout(pad=0.2)
     fig.savefig(out_path, dpi=160, facecolor=WHITE)
     plt.close(fig)

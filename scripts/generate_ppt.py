@@ -263,8 +263,8 @@ class Deck:
         self.rect(page, 2200, 8850, 3200, 80, CYAN)
         self.text(
             page,
-            "Implementasi tabular Q-Learning pada labirin 8×8\n"
-            "State diskret  •  4 aksi  •  reward  •  Q-table",
+            "Dari labirin 8×8 ke TurtleBot3 World di Gazebo\n"
+            "State diskret  •  Q-table  •  pure pursuit  •  ROS 2",
             2200, 9250, 19000, 1500, size=13, color=0x94A3B8,
         )
         self.text(page, "Tugas Kelompok  —  Mata Kuliah Robot Industri",
@@ -835,6 +835,184 @@ class Deck:
         )
         return page
 
+    def slide_map_training(self):
+        page = self.content_slide(
+            "Training Q-Learning pada Peta (Offline)",
+            "Simulasi trial-and-error pada grid 24×26 — tanpa Gazebo saat training",
+        )
+        self.card(page, 1100, 3250, 15300, 5700, fill=LIGHT)
+        self.text(page, "Dari peta ke grid Q-Learning", 1550, 3650,
+                  14500, 550, size=13.5, color=NAVY, bold=True)
+        self.bullets(
+            page,
+            [
+                "Peta sama dengan proyek A*: turtlebot3_world.yaml + .pgm",
+                "Inflate obstacle sesuai radius robot 0.105 + 0.02 m",
+                "Downsample 4× → grid 24×26 (0.20 m/sel), 300 sel bebas",
+                "Satu Q-table per leg: START → P1 → P2 → P3 → P4",
+                "1200 episode/leg: α = 0.1, γ = 0.97, ε 1.0 → 0.02",
+            ],
+            1550, 4350, 14300, 3800, size=12.3, para_bottom=300,
+        )
+
+        self.rect(page, 1100, 9300, 15300, 8100, NAVY)
+        self.text(page, "Reward & update per langkah", 1550, 9700,
+                  14500, 550, size=12.5, color=CYAN, bold=True)
+        body = (
+            "Reward:\n"
+            "  langkah biasa      = -1\n"
+            "  menabrak dinding   = -5\n"
+            "  mencapai goal      = +100\n"
+            "\n"
+            "Update Q-table (setelah tiap aksi):\n"
+            "  Q(s,a) ← Q(s,a) + α [ r + γ max Q(s′,a′) − Q(s,a) ]\n"
+            "\n"
+            "Episode berakhir saat goal atau 300 langkah.\n"
+            "Setelah episode: ε ← max(0.02, ε × 0.992)"
+        )
+        self.text(page, body, 1550, 10450, 14500, 6200,
+                  size=11.2, color=0xE2E8F0, font=FONT_MONO)
+
+        self.image_fit(page, RESULTS_MAP / "map_learning_curves.png",
+                       17200, 3300, 15566, 9500, frame=False)
+        self.text(page, "Kurva belajar 4 leg (1200 episode per leg)",
+                  17200, 12820, 15566, 520, size=10.5, color=MUTED,
+                  align="center")
+        self.card(page, 17200, 13600, 15566, 3800, fill=WHITE)
+        self.text(page, "Output tersimpan di results_map/", 17650, 14000,
+                  14800, 520, size=13, color=NAVY, bold=True)
+        self.bullets(
+            page,
+            [
+                "q_tables.npz — 4 Q-table + metadata peta",
+                "map_route.png dan map_policy_P1..P4.png",
+                "map_learning_curves.png, history.csv",
+                "metrics.json — metrik tiap leg",
+            ],
+            17650, 14700, 14800, 2400, size=11.3, para_bottom=200,
+        )
+        return page
+
+    def slide_ros_architecture(self):
+        page = self.content_slide(
+            "Arsitektur Sistem ROS 2: Training → Navigasi",
+            "Alur data dari peta dan Q-table sampai robot bergerak di Gazebo",
+        )
+        self.image_fit(page, RESULTS_MAP / "ros_architecture.png",
+                       1100, 3100, SLIDE_W - 2200, 10200, frame=False)
+
+        cards = [
+            ("NODE & TOPIK", CYAN, [
+                "/map — OccupancyGrid (flipud)",
+                "/qlearning_path — Path",
+                "/qlearning_status — JSON",
+                "/cmd_vel — TwistStamped",
+            ]),
+            ("KONTROL ROBOT", TEAL, [
+                "Pure pursuit, lookahead 0.35 m",
+                "Max 0.15 m/s, goal tolerance 0.08 m",
+                "Final yaw alignment",
+                "Jeda 1 s antar goal misi",
+            ]),
+            ("PERBAIKAN RVIZ", PURPLE, [
+                "Frame TF tanpa leading slash",
+                "OccupancyGrid disusun bottom-up",
+                "LaserScan sejajar peta",
+                "Pastikan hanya satu simulasi jalan",
+            ]),
+        ]
+        gap = 400
+        cw = (SLIDE_W - 2200 - 2 * gap) // 3
+        for i, (title, accent, items) in enumerate(cards):
+            x = 1100 + i * (cw + gap)
+            y = 13950
+            self.card(page, x, y, cw, 3450, fill=LIGHT)
+            self.rect(page, x, y, cw, 130, accent)
+            self.text(page, title, x + 400, y + 380, cw - 800, 520,
+                      size=10.5, color=accent, bold=True)
+            self.bullets(page, items, x + 400, y + 1050, cw - 800, 2250,
+                         size=10.8, para_bottom=160)
+        return page
+
+    def slide_waypoints_guide(self):
+        page = self.content_slide(
+            "Mengubah Waypoint & Mencari Koordinat",
+            "Alur kerja Q-Learning: edit CSV → training ulang → jalankan misi",
+        )
+        self.card(page, 1100, 3200, 15300, 6600, fill=LIGHT)
+        self.text(page, "File CSV waypoint", 1550, 3600, 14400, 520,
+                  size=13.5, color=NAVY, bold=True)
+        csv_text = (
+            "ros2_ws/src/tb3_qlearning_nav/config/\n"
+            "waypoints_demo.csv\n"
+            "\n"
+            "name,x,y,yaw_rad\n"
+            "P1,2.0,0.5,2.5299\n"
+            "P2,0.0,1.9,-2.9901\n"
+            "P3,-1.0,2.75,-2.1795\n"
+            "P4,-2.25,-0.15,0.1288"
+        )
+        self.text(page, csv_text, 1550, 4350, 14400, 3900,
+                  size=11.2, color=NAVY, font=FONT_MONO)
+        self.text(
+            page,
+            "Urutan baris = urutan misi. Titik awal default (-2.0, -0.5).\n"
+            "Samakan juga salinan di config/waypoints_demo.csv.",
+            1550, 8700, 14400, 900, size=10.5, color=SLATE,
+        )
+
+        self.rect(page, 1100, 10200, 15300, 7100, NAVY)
+        self.text(page, "Alur mengubah waypoint", 1550, 10600, 14400, 520,
+                  size=12.5, color=CYAN, bold=True)
+        flow = (
+            "# 1. edit CSV di paket, lalu salin\n"
+            "cp ros2_ws/src/tb3_qlearning_nav/config/\\\n"
+            "   waypoints_demo.csv config/waypoints_demo.csv\n"
+            "\n"
+            "# 2. latih ulang Q-Learning\n"
+            "python3 -m qlearning.train_map\n"
+            "# rute panjang: tambah --episodes 2000\n"
+            "\n"
+            "# 3. jalankan ulang misi\n"
+            "source env.sh\n"
+            "ros2 launch tb3_qlearning_nav \\\n"
+            "  qlearning_nav.launch.py sim:=true autostart:=true"
+        )
+        self.text(page, flow, 1550, 11350, 14400, 5500,
+                  size=10.8, color=0xE2E8F0, font=FONT_MONO)
+
+        self.card(page, 17200, 3200, 15566, 6200, fill=WHITE)
+        self.text(page, "Mencari koordinat goal", 17650, 3600, 14700, 520,
+                  size=13.5, color=NAVY, bold=True)
+        self.bullets(
+            page,
+            [
+                "RViz: tool Publish Point → klik area putih peta",
+                "Terminal: ros2 topic echo /clicked_point → lihat point.x, point.y",
+                "Lihat sumbu x/y pada results_map/map_route.png",
+                "Cek bebas/terhalang pakai MapGridWorld.is_free()",
+                "Posisi robot: ros2 run tf2_ros tf2_echo map base_footprint",
+            ],
+            17650, 4300, 14700, 4700, size=12, para_bottom=320,
+        )
+
+        self.card(page, 17200, 9750, 15566, 7550, fill=LIGHT)
+        self.text(page, "Catatan penting", 17650, 10150, 14700, 520,
+                  size=13.5, color=NAVY, bold=True)
+        self.bullets(
+            page,
+            [
+                "Goal harus di area putih, tidak terlalu dekat dinding/tiang",
+                "2D Goal Pose hanya untuk goal terlatih (P1–P4)",
+                "Berbeda dengan A*: Q-Learning wajib training ulang untuk goal baru",
+                "q_tables.npz otomatis disalin ke paket ROS setelah train_map",
+                "Tidak perlu colcon build ulang (symlink install)",
+                "Jalankan hanya satu simulasi agar RViz tidak menerima data ganda",
+            ],
+            17650, 10900, 14700, 6000, size=11.8, para_bottom=300,
+        )
+        return page
+
     def slide_compare(self):
         page = self.content_slide(
             "Kelebihan, Kekurangan, dan Perbandingan",
@@ -928,9 +1106,9 @@ class Deck:
             para_bottom=480,
         )
         stats = [
-            ("14", "langkah — jalur optimal"),
-            ("100%", "sukses pada 100 episode terakhir"),
-            ("400", "episode training"),
+            ("14", "langkah optimal di labirin 8×8"),
+            ("4/4", "goal sukses di TurtleBot3 + Gazebo"),
+            ("100%", "sukses 100 episode terakhir di peta"),
         ]
         sw = (29400 - 2 * 350) // 3
         for i, (num, label) in enumerate(stats):
@@ -940,15 +1118,17 @@ class Deck:
                       size=23, color=CYAN, bold=True)
             self.text(page, label, sx + 450, 10950, sw - 900, 650,
                       size=10.5, color=0xE2E8F0)
-        self.card(page, 2200, 12350, 29400, 2500, fill=NAVY_2, border=NAVY_3)
-        self.text(page, "Demo program", 2700, 12750, 28000, 500,
+        self.card(page, 2200, 12350, 29400, 2900, fill=NAVY_2, border=NAVY_3)
+        self.text(page, "Demo program", 2700, 12700, 28000, 500,
                   size=11.5, color=CYAN, bold=True)
         self.text(
             page,
-            "python3 -m qlearning.train        animasi: results/demo_agent.gif",
-            2700, 13400, 28400, 1100, size=15, color=WHITE, font=FONT_MONO,
+            "python3 -m qlearning.train          # demo labirin 8×8\n"
+            "python3 -m qlearning.train_map      # training peta\n"
+            "ros2 launch tb3_qlearning_nav qlearning_nav.launch.py sim:=true autostart:=true",
+            2700, 13300, 28400, 1850, size=10.2, color=WHITE, font=FONT_MONO,
         )
-        self.text(page, "Terima kasih!", 2200, 15600, 20000, 1100,
+        self.text(page, "Terima kasih!", 2200, 16000, 20000, 1100,
                   size=26, color=WHITE, bold=True)
         self.text(page, "Q-Learning  •  Tugas Kelompok Robot Industri",
                   2200, 17550, 20000, 500, size=10.5, color=0x94A3B8)
@@ -966,7 +1146,10 @@ class Deck:
         self.slide_implementation()
         self.slide_results()
         self.slide_policy_path()
+        self.slide_map_training()
         self.slide_turtlebot_map()
+        self.slide_ros_architecture()
+        self.slide_waypoints_guide()
         self.slide_compare()
         self.slide_closing()
 
