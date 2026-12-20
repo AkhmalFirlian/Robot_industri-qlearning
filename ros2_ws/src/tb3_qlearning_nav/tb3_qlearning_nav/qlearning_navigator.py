@@ -250,7 +250,12 @@ class QLearningNavigator(Node):
         msg.info.origin.orientation.y = qy
         msg.info.origin.orientation.z = qz
         msg.info.origin.orientation.w = qw
-        msg.data = self.occupancy.astype(np.int8).flatten().tolist()
+        # OccupancyGrid data is row-major starting from the bottom-left corner
+        # (y = 0 at origin.y), while the map image is stored top-down.  Flip
+        # vertically so RViz shows the map in the same orientation as TF,
+        # LaserScan and the Q-Learning path.
+        map_cells = np.flipud(self.occupancy).astype(np.int8).flatten()
+        msg.data = map_cells.tolist()
         self.map_pub.publish(msg)
 
     def _world_to_cell(self, x: float, y: float) -> Tuple[int, int]:
