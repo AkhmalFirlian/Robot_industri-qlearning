@@ -8,7 +8,7 @@ Isi proyek ini:
 - Implementasi **tabular Q-Learning** dari nol (Python + NumPy).
 - Lingkungan **labirin 8×8** (state diskret, 4 aksi).
 - Training, evaluasi, dan visualisasi hasil.
-- **Presentasi PPT** 17 slide: `ppt/Q_Learning_Presentasi.pptx` (naskah: `docs/naskah_presentasi.md`).
+- **Presentasi PPT** 13 slide (versi sederhana): `ppt/Q_Learning_Presentasi.pptx` (naskah: `docs/naskah_presentasi.md`).
 - Naskah presentasi: `docs/naskah_presentasi.md`.
 - Unit test: 24 test.
 

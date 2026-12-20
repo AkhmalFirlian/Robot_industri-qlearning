@@ -473,99 +473,100 @@ class Deck:
     def slide_explore(self):
         page = self.content_slide(
             "Eksplorasi vs Eksploitasi",
-            "Strategi ε-greedy: kadang mencoba hal baru, kadang memakai yang sudah bagus",
+            "Kapan agent mencoba hal baru dan kapan memakai pengalaman?",
         )
         bw = (SLIDE_W - 2200 - 500) // 2
         cards = [
             ("EKSPLORASI", "ε", AMBER,
-             ["Pilih aksi acak", "Menemukan jalur/aksi lain yang mungkin lebih baik",
-              "Sangat penting di awal training"]),
+             ["Pilih aksi secara acak",
+              "Mencoba jalan lain yang mungkin lebih baik",
+              "Sangat penting di awal belajar"]),
             ("EKSPLOITASI", "1 − ε", TEAL,
-             ["Pilih aksi dengan nilai Q tertinggi", "Memanfaatkan pengetahuan yang sudah didapat",
-              "Porsi besar di akhir training"]),
+             ["Pilih aksi dengan nilai Q tertinggi",
+              "Memakai pengalaman yang sudah didapat",
+              "Porsi besar setelah agent makin pintar"]),
         ]
         for i, (title, symbol, accent, items) in enumerate(cards):
             x = 1100 + i * (bw + 500)
             y = 3350
-            self.card(page, x, y, bw, 6300, fill=LIGHT)
+            self.card(page, x, y, bw, 6200, fill=LIGHT)
             self.rect(page, x, y, bw, 150, accent)
             self.text(page, title, x + 450, y + 400, bw - 900, 600,
                       size=12, color=accent, bold=True)
             self.text(page, symbol, x + 450, y + 950, bw - 900, 1450,
                       size=40, color=NAVY, bold=True, font=FONT_MATH)
-            self.bullets(page, items, x + 450, y + 2700, bw - 900, 3300,
-                         size=13.5, color=SLATE, para_bottom=380)
+            self.bullets(page, items, x + 450, y + 2750, bw - 900, 2900,
+                         size=14.5, color=SLATE, para_bottom=380)
 
-        self.rect(page, 1100, 10250, bw, 6500, NAVY)
-        self.text(page, "Aturan ε-greedy", 1600, 10650, bw - 1000, 600,
-                  size=12.5, color=CYAN, bold=True)
-        code = (
-            "if random() < ε:\n"
-            "    a = aksi acak\n"
-            "else:\n"
-            "    a = argmax Q(s, a)"
+        self.card(page, 1100, 10100, SLIDE_W - 2200, 6800, fill=WHITE)
+        self.text(page, "Strategi ε-greedy", 1600, 10500, 14000, 650,
+                  size=15, color=NAVY, bold=True)
+        self.text(
+            page,
+            "Dengan peluang ε  →  pilih aksi acak (eksplorasi)\n"
+            "Dengan peluang 1−ε  →  pilih aksi terbaik (eksploitasi)",
+            1600, 11400, 28500, 1700, size=17, color=SLATE, para_bottom=380,
         )
-        self.text(page, code, 1600, 11450, bw - 1000, 3600,
-                  size=17, color=0xE2E8F0, font=FONT_MONO)
-
-        x2 = 1100 + bw + 500
-        self.card(page, x2, 10250, bw, 6500, fill=WHITE)
-        self.text(page, "Jadwal ε pada proyek ini", x2 + 500, 10650,
-                  bw - 1000, 600, size=13, color=NAVY, bold=True)
-        lines = [
-            "ε awal   = 1.0   (100% eksplorasi)",
-            "ε_min    = 0.05  (minimal 5%)",
-            "ε_decay  = 0.985 per episode",
-            "1.0 → 0.985 → 0.970 → ... → 0.05",
-        ]
-        self.text(page, "\n".join(lines), x2 + 500, 11450, bw - 1000, 2600,
-                  size=12.5, color=SLATE, font=FONT_MONO, para_bottom=280)
-        # decay progress bar
-        bx, by, bw_bar, bh = x2 + 500, 15600, bw - 1000, 280
+        self.text(
+            page,
+            "Nilai ε diturunkan perlahan setiap episode: awalnya banyak mencoba, "
+            "lama-lama agent makin percaya pada pengalamannya.",
+            1600, 13750, 28500, 1200, size=14.5, color=TEAL, bold=True,
+        )
+        bx, by, bw_bar, bh = 1600, 15450, 28500, 300
         self.rect(page, bx, by, bw_bar, bh, BORDER)
-        self.rect(page, bx, by, int(bw_bar * 0.2), bh, AMBER)
-        self.rect(page, bx + int(bw_bar * 0.2), by, int(bw_bar * 0.8), bh, TEAL)
-        self.text(page, "eksplorasi", bx, by + 380, int(bw_bar * 0.2), 400,
-                  size=9, color=AMBER, bold=True)
-        self.text(page, "eksploitasi", bx + int(bw_bar * 0.2), by + 380,
-                  int(bw_bar * 0.8), 400, size=9, color=TEAL, bold=True, align="right")
+        self.rect(page, bx, by, int(bw_bar * 0.22), bh, AMBER)
+        self.rect(page, bx + int(bw_bar * 0.22), by, int(bw_bar * 0.78), bh, TEAL)
+        self.text(page, "awal: banyak eksplorasi", bx, by + 420,
+                  int(bw_bar * 0.35), 450, size=10, color=AMBER, bold=True)
+        self.text(page, "akhir: banyak eksploitasi", bx + int(bw_bar * 0.55),
+                  by + 420, int(bw_bar * 0.45), 450, size=10, color=TEAL,
+                  bold=True, align="right")
         return page
 
     def slide_algorithm(self):
         page = self.content_slide(
-            "Algoritma Q-Learning",
-            "Pseudocode yang diimplementasikan pada proyek",
+            "Alur Kerja Q-Learning",
+            "Siklus sederhana yang diulang terus sampai agent menemukan jalur terbaik",
         )
-        self.rect(page, 1100, 3150, SLIDE_W - 2200, 9250, NAVY)
-        code_lines = [
-            "1   Inisialisasi Q(s, a) = 0 untuk semua state s dan aksi a",
-            "",
-            "2   for episode = 1 .. N:",
-            "3       s ← reset environment",
-            "4       while s belum terminal:",
-            "5           pilih aksi a dengan ε-greedy",
-            "6           lakukan a → amati reward r dan state baru s′",
-            "7           Q(s, a) ← Q(s, a) + α [ r + γ · max Q(s′, a′) − Q(s, a) ]",
-            "8           s ← s′",
-            "9       ε ← max(ε_min, ε × decay)",
+        steps = [
+            ("1", "Agent di state", "Berada di posisi/keadaan awal", CYAN),
+            ("2", "Pilih aksi", "Acak (eksplorasi) atau Q tertinggi (eksploitasi)", AMBER),
+            ("3", "Dapatkan reward", "Aksi menghasilkan reward dan state baru", TEAL),
+            ("4", "Perbarui Q-table", "Nilai Q diperbaiki dengan rumus Bellman", PURPLE),
+            ("5", "Ulangi", "Terus berulang sampai agent mencapai goal", GREEN),
         ]
-        self.text(page, "\n".join(code_lines), 1650, 3650, SLIDE_W - 3300, 8400,
-                  size=16, color=0xE2E8F0, font=FONT_MONO, para_bottom=260)
-        cards = [
-            ("INPUT", "State, aksi, reward dari environment", CYAN),
-            ("OUTPUT", "Q-table berisi nilai setiap (s, a)", TEAL),
-            ("KOMPLEKSITAS", "Memori O(|S| × |A|) — di sini 64 × 4", PURPLE),
-        ]
-        gap = 500
-        cw = (SLIDE_W - 2200 - 2 * gap) // 3
-        for i, (head, body, accent) in enumerate(cards):
+        gap = 350
+        cw = (SLIDE_W - 2200 - 4 * gap) // 5
+        for i, (num, title, body, accent) in enumerate(steps):
             x = 1100 + i * (cw + gap)
-            self.card(page, x, 14400, cw, 2800, fill=LIGHT)
-            self.rect(page, x, 14400, cw, 130, accent)
-            self.text(page, head, x + 400, 14800, cw - 800, 550,
-                      size=10.5, color=accent, bold=True)
-            self.text(page, body, x + 400, 15400, cw - 800, 1500,
-                      size=12.5, color=NAVY)
+            y = 3500
+            self.card(page, x, y, cw, 7200, fill=LIGHT)
+            self.rect(page, x, y, cw, 140, accent)
+            self.text(page, num, x + 400, y + 500, cw - 800, 1400,
+                      size=32, color=accent, bold=True)
+            self.text(page, title, x + 400, y + 2300, cw - 800, 1300,
+                      size=16, color=NAVY, bold=True)
+            self.text(page, body, x + 400, y + 3800, cw - 800, 2500,
+                      size=13, color=SLATE)
+
+        self.rect(page, 1100, 11800, SLIDE_W - 2200, 5300, NAVY)
+        self.text(
+            page,
+            "Inti Q-Learning",
+            1600, 12400, 28000, 700, size=14, color=CYAN, bold=True,
+        )
+        self.text(
+            page,
+            "Trial & error  →  dapat reward  →  perbaiki keputusan berikutnya",
+            1600, 13600, 28000, 1200, size=22, color=WHITE, bold=True,
+        )
+        self.text(
+            page,
+            "Setelah ribuan percobaan, Q-table menyimpan nilai terbaik untuk setiap "
+            "state dan aksi. Agent tinggal memilih aksi dengan nilai Q paling tinggi.",
+            1600, 15300, 28000, 1300, size=14, color=0xCBD5E1,
+        )
         return page
 
     def slide_case(self):
@@ -766,10 +767,10 @@ class Deck:
             page,
             [
                 "Peta: turtlebot3_world (sama dengan A*)",
-                "Grid kasar 24×26, resolusi 0.20 m",
-                "300 sel bebas; inflasi radius robot 0.125 m",
-                "4 Q-table: START→P1→P2→P3→P4",
-                "Eksekusi: pure pursuit + Gazebo + RViz",
+                "Grid kasar 24×26 (0.20 m/sel), 300 sel bebas",
+                "4 rute dilatih terpisah: START→P1→P2→P3→P4",
+                "Robot mengikuti jalur terbaik dengan kendali sederhana",
+                "Simulasi di Gazebo, visualisasi di RViz",
             ],
             x + 450, 4350, w - 900, 3300, size=12, para_bottom=230,
         )
@@ -778,8 +779,8 @@ class Deck:
         self.card(page, x, 8350, w, 4800, fill=WHITE)
         self.text(page, "Hasil Training & Uji Gazebo", x + 450, 8750, w - 900, 550,
                   size=13.5, color=NAVY, bold=True)
-        headers = ["Leg", "Q / BFS", "Status"]
-        widths = [2400, 3800, w - 900 - 6200]
+        headers = ["Leg", "Langkah Q / BFS", "Status"]
+        widths = [2200, 4700, w - 900 - 6900]
         tx = x + 450
         ty = 9500
         hh, rh = 760, 780
@@ -816,22 +817,19 @@ class Deck:
                           valign="center", font=FONT_MONO if j == 1 else FONT)
                 xx += cw
 
-        # Run command card
-        self.rect(page, x, 13300, w, 4400, NAVY)
-        self.text(page, "Menjalankan demo", x + 450, 13650, w - 900, 480,
-                  size=11.5, color=CYAN, bold=True)
-        commands = (
-            "source env.sh\n"
-            "ros2 launch tb3_qlearning_nav \\\n"
-            "  qlearning_nav.launch.py \\\n"
-            "  sim:=true autostart:=true"
-        )
-        self.text(page, commands, x + 450, 14350, w - 900, 2500,
-                  size=10.5, color=WHITE, font=FONT_MONO)
-        self.text(
+        # Simple takeaway card (no commands/code)
+        self.card(page, x, 13300, w, 4400, fill=NAVY, border=NAVY)
+        self.text(page, "Yang terjadi saat demo", x + 450, 13700, w - 900, 520,
+                  size=12.5, color=CYAN, bold=True)
+        self.bullets(
             page,
-            "Topik: /qlearning_path, /qlearning_status, /map",
-            x + 450, 17050, w - 900, 420, size=9, color=0xA5F3FC,
+            [
+                "Satu perintah ROS 2 menjalankan Gazebo, navigator Q-Learning, dan RViz",
+                "Robot bergerak mengikuti jalur hasil Q-table",
+                "RViz menampilkan peta, robot, jalur, dan LaserScan",
+            ],
+            x + 450, 14550, w - 900, 2200, size=11.5, color=0xE2E8F0,
+            para_bottom=260,
         )
         return page
 
@@ -1118,17 +1116,17 @@ class Deck:
                       size=23, color=CYAN, bold=True)
             self.text(page, label, sx + 450, 10950, sw - 900, 650,
                       size=10.5, color=0xE2E8F0)
-        self.card(page, 2200, 12350, 29400, 2900, fill=NAVY_2, border=NAVY_3)
-        self.text(page, "Demo program", 2700, 12700, 28000, 500,
+        self.card(page, 2200, 12350, 29400, 2700, fill=NAVY_2, border=NAVY_3)
+        self.text(page, "Demo", 2700, 12750, 28000, 500,
                   size=11.5, color=CYAN, bold=True)
         self.text(
             page,
-            "python3 -m qlearning.train          # demo labirin 8×8\n"
-            "python3 -m qlearning.train_map      # training peta\n"
-            "ros2 launch tb3_qlearning_nav qlearning_nav.launch.py sim:=true autostart:=true",
-            2700, 13300, 28400, 1850, size=10.2, color=WHITE, font=FONT_MONO,
+            "Demo 1: Q-Learning di labirin 8×8   •   "
+            "Demo 2: TurtleBot3 di Gazebo + peta dosen   •   "
+            "Visualisasi di RViz",
+            2700, 13600, 28400, 1100, size=15, color=WHITE, bold=True,
         )
-        self.text(page, "Terima kasih!", 2200, 16000, 20000, 1100,
+        self.text(page, "Terima kasih!", 2200, 15850, 20000, 1100,
                   size=26, color=WHITE, bold=True)
         self.text(page, "Q-Learning  •  Tugas Kelompok Robot Industri",
                   2200, 17550, 20000, 500, size=10.5, color=0x94A3B8)
@@ -1143,13 +1141,9 @@ class Deck:
         self.slide_explore()
         self.slide_algorithm()
         self.slide_case()
-        self.slide_implementation()
         self.slide_results()
         self.slide_policy_path()
-        self.slide_map_training()
         self.slide_turtlebot_map()
-        self.slide_ros_architecture()
-        self.slide_waypoints_guide()
         self.slide_compare()
         self.slide_closing()
 
