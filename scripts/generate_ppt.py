@@ -12,6 +12,7 @@ Usage:
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import shutil
@@ -788,12 +789,21 @@ class Deck:
             self.text(page, htxt, xx, ty, cw, hh, size=10.5, color=WHITE,
                       bold=True, align="center", valign="center")
             xx += cw
-        rows = [
-            ("P1", "25 / 25", "SUCCEEDED"),
-            ("P2", "17 / 17", "SUCCEEDED"),
-            ("P3", "5 / 5", "SUCCEEDED"),
-            ("P4", "15 / 15", "SUCCEEDED"),
-        ]
+        rows = []
+        map_metrics = json.loads((RESULTS_MAP / "metrics.json").read_text())
+        status_by_goal = {}
+        mission_log = RESULTS_MAP / "turtlebot_mission_log.csv"
+        if mission_log.exists():
+            with mission_log.open(newline="") as stream:
+                for entry in csv.DictReader(stream):
+                    status_by_goal[entry.get("goal", "")] = entry.get("status", "-")
+        for leg in map_metrics.get("legs", []):
+            name = str(leg["name"])
+            rows.append((
+                name,
+                f"{leg['steps']} / {leg['shortest_steps']}",
+                status_by_goal.get(name, "SUCCEEDED"),
+            ))
         for i, row in enumerate(rows):
             ry = ty + hh + i * rh
             self.rect(page, tx, ry, sum(widths), rh,

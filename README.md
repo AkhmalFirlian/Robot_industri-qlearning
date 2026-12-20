@@ -208,8 +208,8 @@ Hasil training peta (`results_map/metrics.json`):
 |---|---|---:|---:|---:|
 | P1 | START → (2.00, 0.50) | 25 | 25 | 100% |
 | P2 | P1 → (0.00, 1.90) | 17 | 17 | 100% |
-| P3 | P2 → (-1.00, 1.75) | 5 | 5 | 100% |
-| P4 | P3 → (-2.25, -0.05) | 15 | 15 | 100% |
+| P3 | P2 → (-1.00, 2.75) | 6 | 6 | 100% |
+| P4 | P3 → (-2.25, -0.15) | 19 | 19 | 100% |
 
 File hasil: `results_map/map_route.png` (rute 4 goal di peta),
 `results_map/map_policy.png` (kebijakan Q-Learning), 
@@ -258,8 +258,119 @@ Catatan:
 
 Uji headless dengan `autostart:=true` berhasil untuk keempat goal:
 `P1 SUCCEEDED (25 langkah, 4.52 m)`, `P2 SUCCEEDED (17 langkah, 2.69 m)`,
-`P3 SUCCEEDED (5 langkah, 1.09 m)`, `P4 SUCCEEDED (15 langkah, 2.30 m)`.
+`P3 SUCCEEDED (6 langkah, 1.41 m)`, `P4 SUCCEEDED (19 langkah, 3.37 m)`.
 Log lengkap ada di `results_map/turtlebot_mission_log.csv`.
+
+### Mengubah atau membuat waypoint sendiri
+
+Koordinat goal ada di file CSV:
+
+```text
+ros2_ws/src/tb3_qlearning_nav/config/waypoints_demo.csv
+```
+
+Format:
+
+```csv
+name,x,y,yaw_rad
+P1,2.0,0.5,2.5299
+P2,0.0,1.9,-2.9901
+P3,-1.0,2.75,-2.1795
+P4,-2.25,-0.15,0.1288
+```
+
+- `x`, `y` = koordinat di frame `map` (meter).
+- `yaw_rad` = arah hadap akhir (opsional; boleh 0).
+- Urutan baris = urutan misi. Titik awal default `(-2.0, -0.5)`.
+- Pilih titik di area putih peta, tidak terlalu dekat dinding/tiang.
+- Ada salinan kedua di `config/waypoints_demo.csv` yang dipakai training default;
+  samakan isinya:
+
+```bash
+cd ~/Documents/tugas_qlearning
+nano ros2_ws/src/tb3_qlearning_nav/config/waypoints_demo.csv
+cp ros2_ws/src/tb3_qlearning_nav/config/waypoints_demo.csv config/waypoints_demo.csv
+```
+
+Setelah mengubah CSV, **wajib training ulang** karena Q-table terikat pada
+pasangan start–goal lama:
+
+```bash
+python3 -m qlearning.train_map
+# jika rute baru panjang dan belum optimal:
+# python3 -m qlearning.train_map --episodes 2000
+```
+
+Perintah ini otomatis menyalin `q_tables.npz` ke paket ROS, jadi tidak perlu
+`colcon build` ulang. Hentikan simulasi lama, lalu jalankan lagi:
+
+```bash
+source env.sh
+ros2 launch tb3_qlearning_nav qlearning_nav.launch.py \
+  sim:=true autostart:=true
+```
+
+Kalau ingin memakai nama file lain:
+
+```bash
+python3 -m qlearning.train_map --waypoints config/waypoints_custom.csv
+ros2 launch tb3_qlearning_nav qlearning_nav.launch.py \
+  sim:=true autostart:=true \
+  waypoints_file:=$PWD/config/waypoints_custom.csv
+```
+
+Batas kemampuan saat ini:
+- `2D Goal Pose` di RViz hanya bekerja untuk goal yang sudah dilatih (`P1`–`P4`).
+- Q-Learning tidak seperti A*: tidak bisa merencanakan goal baru tanpa training
+  ulang karena menggunakan Q-table tabular.
+
+### Mencari koordinat goal
+
+1. **Klik di RViz** dengan tool **Publish Point**, lalu lihat hasilnya:
+   ```bash
+   source env.sh
+   ros2 topic echo /clicked_point
+   ```
+   Nilai `point.x` dan `point.y` adalah koordinat di frame `map`.
+2. **Lihat `results_map/map_route.png`** — gambar punya sumbu `x (m)` dan `y (m)`.
+3. **Cek titik bebas atau terhalang** sebelum training:
+   ```bash
+   cd ~/Documents/tugas_qlearning
+   python3 - <<'EOF'
+   from qlearning.map_env import MapGridWorld
+
+   env = MapGridWorld("maps/turtlebot3_world.yaml")
+   for x, y in [(2.0, 0.5), (0.0, 1.9), (-1.0, 2.0)]:
+       state = env.world_to_state(x, y)
+       r, c = env.state_to_cell(state)
+       status = "BEBAS" if env.is_free(state) else "DINDING/TERHALANG"
+       cx, cy = env.state_to_world(state)
+       print(f"({x:.2f}, {y:.2f}) -> sel ({r},{c}) {status}, pusat ({cx:.2f}, {cy:.2f})")
+   EOF
+   ```
+4. **Lihat posisi robot saat ini**:
+   ```bash
+   ros2 run tf2_ros tf2_echo map base_footprint
+   ```
+
+### Apa yang terjadi saat training
+
+Training Q-Learning di proyek ini berjalan **offline di Python**, bukan di
+Gazebo. Untuk setiap leg:
+
+- Q-table `624 × 4` diinisialisasi nol.
+- 1200 episode trial-and-error di grid kasar 24×26; tiap langkah memilih aksi
+  ε-greedy, mendapat reward (`-1` langkah, `-5` dinding, `+100` goal), lalu
+  update Bellman:
+  `Q(s,a) ← Q(s,a) + α [r + γ max Q(s′,a′) − Q(s,a)]`.
+- Setelah tiap episode ε diturunkan (`×0.992`, minimum `0.02`).
+- Setelah training, kebijakan greedy dievaluasi dan dibandingkan dengan BFS.
+
+Output training hanya muncul sebagai ringkasan di terminal dan file di
+`results_map/` (`map_learning_curves.png`, `map_route.png`, `map_policy_*.png`,
+`history.csv`, `metrics.json`, `q_tables.npz`). Saat misi ROS berjalan,
+Q-table sudah dibekukan (tidak belajar lagi): node hanya me-rollout kebijakan
+greedy menjadi jalur lalu robot mengikuti jalur dengan pure-pursuit.
 
 ## Posisi Q-Learning dibanding algoritma lain
 

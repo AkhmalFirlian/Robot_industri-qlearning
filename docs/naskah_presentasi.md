@@ -86,7 +86,7 @@ Dokumen ini berisi poin bicara untuk setiap slide di
 - Tunjukkan peta `turtlebot3_world` yang sama dengan proyek A*.
 - Grid kasar 24×26 (resolusi 0.20 m), 300 sel bebas, inflasi radius robot.
 - Empat leg dilatih masing-masing: START→P1 (25 langkah), P1→P2 (17),
-  P2→P3 (5), P3→P4 (15) — semuanya sama dengan jalur terpendek BFS.
+  P2→P3 (6), P3→P4 (19) — semuanya sama dengan jalur terpendek BFS.
 - Eksekusi di Gazebo memakai node `tb3_qlearning_nav` dengan pure pursuit.
 - Tunjukkan perintah: `ros2 launch tb3_qlearning_nav qlearning_nav.launch.py
   sim:=true autostart:=true`.
