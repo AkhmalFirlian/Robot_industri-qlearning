@@ -27,6 +27,7 @@ from com.sun.star.beans import PropertyValue
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
+RESULTS_MAP = ROOT / "results_map"
 OUT_PATH = ROOT / "ppt" / "Q_Learning_Presentasi.pptx"
 
 SLIDE_W = 33866
@@ -629,7 +630,7 @@ class Deck:
             "│   ├── agent.py      # Q-table + ε-greedy\n"
             "│   ├── train.py      # loop training & evaluasi\n"
             "│   └── visualize.py  # plot & GIF\n"
-            "├── tests/            # 18 unit test\n"
+            "├── tests/            # 24 unit test\n"
             "├── results/          # output training\n"
             "├── docs/             # naskah presentasi\n"
             "├── scripts/          # generator PPT\n"
@@ -659,7 +660,7 @@ class Deck:
             x2 + 500, 4650, w2 - 1000, 1700,
             size=15.5, color=WHITE, font=FONT_MONO, para_bottom=320,
         )
-        self.text(page, "Test:  python3 -m pytest -q  → 18 passed",
+        self.text(page, "Test:  python3 -m pytest -q  → 24 passed",
                   x2 + 500, 6700, w2 - 1000, 650, size=11.5, color=0xA5F3FC)
 
         self.card(page, x2, 8200, w2, 8900, fill=WHITE)
@@ -743,6 +744,84 @@ class Deck:
             page,
             "Warna sel = max Q(s, a); panah = aksi terbaik. Jalur 14 langkah sama dengan solusi terpendek BFS.",
             1100, 17050, SLIDE_W - 2200, 600, size=11, color=SLATE, align="center",
+        )
+        return page
+
+    def slide_turtlebot_map(self):
+        page = self.content_slide(
+            "Q-Learning di TurtleBot3 + Peta TurtleBot3 World",
+            "Menggunakan peta yang sama dengan proyek A* dan simulasi Gazebo",
+        )
+        self.image_fit(page, RESULTS_MAP / "map_route.png",
+                       1100, 3150, 16300, 14300, frame=False)
+
+        x = 18300
+        w = SLIDE_W - x - 1100
+        # Configuration card
+        self.card(page, x, 3250, w, 4800, fill=LIGHT)
+        self.text(page, "Konfigurasi", x + 450, 3650, w - 900, 550,
+                  size=13.5, color=NAVY, bold=True)
+        self.bullets(
+            page,
+            [
+                "Peta: turtlebot3_world (sama dengan A*)",
+                "Grid kasar 24×26, resolusi 0.20 m",
+                "300 sel bebas; inflasi radius robot 0.125 m",
+                "4 Q-table: START→P1→P2→P3→P4",
+                "Eksekusi: pure pursuit + Gazebo + RViz",
+            ],
+            x + 450, 4350, w - 900, 3300, size=12, para_bottom=230,
+        )
+
+        # Results table card
+        self.card(page, x, 8350, w, 4800, fill=WHITE)
+        self.text(page, "Hasil Training & Uji Gazebo", x + 450, 8750, w - 900, 550,
+                  size=13.5, color=NAVY, bold=True)
+        headers = ["Leg", "Q / BFS", "Status"]
+        widths = [2400, 3800, w - 900 - 6200]
+        tx = x + 450
+        ty = 9500
+        hh, rh = 760, 780
+        self.rect(page, tx, ty, sum(widths), hh, NAVY)
+        xx = tx
+        for htxt, cw in zip(headers, widths):
+            self.text(page, htxt, xx, ty, cw, hh, size=10.5, color=WHITE,
+                      bold=True, align="center", valign="center")
+            xx += cw
+        rows = [
+            ("P1", "25 / 25", "SUCCEEDED"),
+            ("P2", "17 / 17", "SUCCEEDED"),
+            ("P3", "5 / 5", "SUCCEEDED"),
+            ("P4", "15 / 15", "SUCCEEDED"),
+        ]
+        for i, row in enumerate(rows):
+            ry = ty + hh + i * rh
+            self.rect(page, tx, ry, sum(widths), rh,
+                      WHITE if i % 2 == 0 else LIGHT, BORDER, 20)
+            xx = tx
+            for j, (val, cw) in enumerate(zip(row, widths)):
+                color = GREEN if j == 2 else (TEAL if j == 0 else NAVY)
+                self.text(page, val, xx, ry, cw, rh, size=11,
+                          color=color, bold=(j == 0), align="center",
+                          valign="center", font=FONT_MONO if j == 1 else FONT)
+                xx += cw
+
+        # Run command card
+        self.rect(page, x, 13300, w, 4400, NAVY)
+        self.text(page, "Menjalankan demo", x + 450, 13650, w - 900, 480,
+                  size=11.5, color=CYAN, bold=True)
+        commands = (
+            "source env.sh\n"
+            "ros2 launch tb3_qlearning_nav \\\n"
+            "  qlearning_nav.launch.py \\\n"
+            "  sim:=true autostart:=true"
+        )
+        self.text(page, commands, x + 450, 14350, w - 900, 2500,
+                  size=10.5, color=WHITE, font=FONT_MONO)
+        self.text(
+            page,
+            "Topik: /qlearning_path, /qlearning_status, /map",
+            x + 450, 17050, w - 900, 420, size=9, color=0xA5F3FC,
         )
         return page
 
@@ -832,6 +911,7 @@ class Deck:
                 "Q-Learning mempelajari nilai aksi dari pengalaman dan reward",
                 "Update Bellman + ε-greedy menemukan kebijakan optimal",
                 "Pada labirin 8×8: jalur 14 langkah = solusi terpendek BFS",
+                "Di TurtleBot3 + peta A*: 4 goal sukses di Gazebo",
                 "Keterbatasan Q-table → dikembangkan menjadi DQN, PPO, DDPG, TD3, SAC",
             ],
             2200, 5350, 29200, 3900, size=16.5, color=0xE2E8F0,
@@ -876,6 +956,7 @@ class Deck:
         self.slide_implementation()
         self.slide_results()
         self.slide_policy_path()
+        self.slide_turtlebot_map()
         self.slide_compare()
         self.slide_closing()
 

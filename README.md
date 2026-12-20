@@ -10,7 +10,7 @@ Isi proyek ini:
 - Training, evaluasi, dan visualisasi hasil.
 - **Presentasi PPT** siap pakai: `ppt/Q_Learning_Presentasi.pptx`.
 - Naskah presentasi: `docs/naskah_presentasi.md`.
-- Unit test: 18 test.
+- Unit test: 24 test.
 
 ## Apa itu Q-Learning?
 
@@ -75,12 +75,21 @@ tugas_qlearning/
 │   ├── test_agent.py
 │   └── test_training.py
 ├── results/              # Hasil training (gambar, Q-table, log, GIF)
+├── maps/                 # salinan peta turtlebot3_world dari proyek A*
+│   ├── turtlebot3_world.yaml
+│   └── turtlebot3_world.pgm
+├── config/
+│   └── waypoints_demo.csv
+├── results/              # Hasil training gridworld 8x8
+├── results_map/          # Hasil Q-Learning pada peta TurtleBot3 World
 ├── docs/
 │   └── naskah_presentasi.md
 ├── ppt/
 │   └── Q_Learning_Presentasi.pptx
 ├── scripts/
 │   └── generate_ppt.py   # Generator PPT via LibreOffice UNO
+├── ros2_ws/              # Paket ROS 2 tb3_qlearning_nav (Gazebo + RViz)
+├── env.sh                # source ROS 2 Jazzy + TurtleBot3 + paket Q-Learning
 ├── README.md
 ├── requirements.txt
 └── .gitignore
@@ -164,6 +173,93 @@ sama dengan jalur terpendek BFS.
 | `results/maze_layout.png` | Gambar labirin |
 | `results/rl_loop.png` | Diagram interaksi agent–environment |
 | `results/demo_agent.gif` | Animasi agent menjalani jalur |
+
+## Menjalankan di TurtleBot3 + peta TurtleBot3 World
+
+Q-Learning juga diterapkan pada **peta yang sama dengan proyek A***:
+`maps/turtlebot3_world.yaml` + `maps/turtlebot3_world.pgm` (salinan identik dari
+peta proyek A* / paket `turtlebot3_navigation2`).
+
+### Cara kerja
+
+1. Peta occupancy grid di-inflate sesuai radius TurtleBot3 Burger
+   (`0.105 m + 0.02 m`).
+2. Peta di-downsample 4× menjadi grid kasar **24×26** dengan resolusi **0.20 m**
+   (300 sel bebas).
+3. Setiap leg misi dilatih Q-table-nya sendiri:
+   `START → P1 → P2 → P3 → P4` (waypoint demo yang sama dengan proyek A*).
+4. ROS 2 node `tb3_qlearning_nav` me-rollout kebijakan greedy Q-table menjadi
+   path dunia, menghaluskan path, lalu TurtleBot3 mengikutinya dengan
+   pure-pursuit di Gazebo. RViz menampilkan `/map` dan `/qlearning_path`.
+
+### Training Q-Learning pada peta
+
+```bash
+cd ~/Documents/tugas_qlearning
+python3 -m qlearning.train_map
+```
+
+Perintah ini menghasilkan `results_map/` dan menyalin Q-table ke
+`ros2_ws/src/tb3_qlearning_nav/data/q_tables.npz`.
+
+Hasil training peta (`results_map/metrics.json`):
+
+| Leg | Rute | Langkah Q-Learning | Langkah terpendek (BFS) | Sukses 100 episode terakhir |
+|---|---|---:|---:|---:|
+| P1 | START → (2.00, 0.50) | 25 | 25 | 100% |
+| P2 | P1 → (0.00, 1.90) | 17 | 17 | 100% |
+| P3 | P2 → (-1.00, 1.75) | 5 | 5 | 100% |
+| P4 | P3 → (-2.25, -0.05) | 15 | 15 | 100% |
+
+File hasil: `results_map/map_route.png` (rute 4 goal di peta),
+`results_map/map_policy.png` (kebijakan Q-Learning), 
+`results_map/map_learning_curves.png` (kurva belajar), dan
+`results_map/turtlebot_mission_log.csv` (log uji Gazebo: semua goal SUCCEEDED).
+
+### Build ROS 2 workspace (sekali)
+
+```bash
+cd ~/Documents/tugas_qlearning
+source /opt/ros/jazzy/setup.bash
+source ~/turtlebot3_ws/install/setup.bash
+cd ros2_ws
+colcon build --symlink-install
+```
+
+### Menjalankan demo TurtleBot3 di Gazebo
+
+```bash
+cd ~/Documents/tugas_qlearning
+source env.sh
+
+# Demo langsung: START → P1 → P2 → P3 → P4 (tanpa klik)
+ros2 launch tb3_qlearning_nav qlearning_nav.launch.py \
+  sim:=true autostart:=true
+```
+
+Tambahkan `gui:=true` untuk melihat Gazebo 3D, atau `rviz:=false` jika hanya
+ingin menjalankan simulasi headless.
+
+Untuk satu goal lewat RViz, jalankan tanpa `autostart` lalu pilih **2D Goal
+Pose** di dekat salah satu goal terlatih (P1–P4):
+
+```bash
+ros2 launch tb3_qlearning_nav qlearning_nav.launch.py sim:=true
+```
+
+Catatan:
+- Untuk `autostart:=true`, misi dimulai dari pose awal `(-2.0, -0.5)`.
+- Topik penting: `/qlearning_path` (path Q-Learning), `/qlearning_status`
+  (JSON status), `/map`, `/cmd_vel`.
+- Log misi: `qlearning_mission_log_<timestamp>.csv` (bisa diatur via `log_dir:=...`).
+- Gazebo dapat memakai `gui:=true`; RViz menampilkan peta, robot, dan path.
+
+### Hasil uji Gazebo
+
+Uji headless dengan `autostart:=true` berhasil untuk keempat goal:
+`P1 SUCCEEDED (25 langkah, 4.52 m)`, `P2 SUCCEEDED (17 langkah, 2.69 m)`,
+`P3 SUCCEEDED (5 langkah, 1.09 m)`, `P4 SUCCEEDED (15 langkah, 2.30 m)`.
+Log lengkap ada di `results_map/turtlebot_mission_log.csv`.
 
 ## Posisi Q-Learning dibanding algoritma lain
 

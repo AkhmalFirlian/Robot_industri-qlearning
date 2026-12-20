@@ -1,0 +1,5 @@
+goal,x,y,yaw_rad,status,duration_s,path_length_m,straight_distance_m,message
+P1,2.0,0.5,2.5299,SUCCEEDED,40.3,4.52,4.12,reached with final yaw
+P2,0.0,1.9,-2.9901,SUCCEEDED,24.0,2.69,2.38,reached with final yaw
+P3,-1.0,1.75,-2.1795,SUCCEEDED,12.15,1.09,1.09,reached with final yaw
+P4,-2.25,-0.05,0.1288,SUCCEEDED,22.05,2.3,2.25,reached with final yaw

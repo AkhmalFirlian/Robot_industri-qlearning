@@ -66,7 +66,7 @@ Dokumen ini berisi poin bicara untuk setiap slide di
   (loop training), `visualize.py` (plot & GIF).
 - Tunjukkan perintah menjalankan:
   `python3 -m qlearning.train`.
-- Ada 18 unit test (`python3 -m pytest -q`) untuk memastikan environment dan
+- Ada 24 unit test (`python3 -m pytest -q`) untuk memastikan environment dan
   rumus update benar.
 
 ## Slide 10 — Hasil Training
@@ -82,7 +82,18 @@ Dokumen ini berisi poin bicara untuk setiap slide di
 - Tekankan bahwa agent menemukan jalur optimal tanpa diberi tahu peta jalur;
   ia hanya belajar dari reward.
 
-## Slide 12 — Kelebihan, Kekurangan, dan Perbandingan
+## Slide 12 — Q-Learning di TurtleBot3 + Peta TurtleBot3 World
+- Tunjukkan peta `turtlebot3_world` yang sama dengan proyek A*.
+- Grid kasar 24×26 (resolusi 0.20 m), 300 sel bebas, inflasi radius robot.
+- Empat leg dilatih masing-masing: START→P1 (25 langkah), P1→P2 (17),
+  P2→P3 (5), P3→P4 (15) — semuanya sama dengan jalur terpendek BFS.
+- Eksekusi di Gazebo memakai node `tb3_qlearning_nav` dengan pure pursuit.
+- Tunjukkan perintah: `ros2 launch tb3_qlearning_nav qlearning_nav.launch.py
+  sim:=true autostart:=true`.
+- Hasil uji: keempat goal SUCCEEDED; log di
+  `results_map/turtlebot_mission_log.csv`.
+
+## Slide 13 — Kelebihan, Kekurangan, dan Perbandingan
 - Kelebihan: sederhana, interpretable, model-free, cukup untuk masalah diskret kecil.
 - Kekurangan: hanya untuk state/aksi diskret, tabel membesar jika state banyak,
   kurang cocok untuk input kontinu/gambar.
@@ -92,11 +103,13 @@ Dokumen ini berisi poin bicara untuk setiap slide di
   - DDPG/TD3/SAC = actor-critic untuk aksi kontinu.
 - Q-Learning adalah fondasi konseptual bagi banyak algoritma value-based.
 
-## Slide 13 — Kesimpulan & Demo
+## Slide 14 — Kesimpulan & Demo
 - Q-Learning belajar dari pengalaman dan reward melalui update Bellman.
 - Pada labirin 8×8, agent berhasil menemukan jalur optimal 14 langkah.
+- Pada TurtleBot3 + peta A*, keempat goal berhasil dieksekusi di Gazebo.
 - Keterbatasan Q-table membuka jalan ke DQN, PPO, DDPG, TD3, dan SAC.
-- Demo: jalankan `python3 -m qlearning.train` atau buka `results/demo_agent.gif`.
+- Demo: jalankan `python3 -m qlearning.train`, `python3 -m qlearning.train_map`,
+  atau `ros2 launch tb3_qlearning_nav qlearning_nav.launch.py sim:=true autostart:=true`.
 - Tutup dengan terima kasih dan sesi tanya jawab.
 
 ## Pertanyaan yang mungkin ditanya
