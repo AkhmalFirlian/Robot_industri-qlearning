@@ -9,8 +9,9 @@ from launch.actions import (AppendEnvironmentVariable, IncludeLaunchDescription,
                             SetEnvironmentVariable, TimerAction)
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import PathJoinSubstitution
+from launch.substitutions import Command, PathJoinSubstitution
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def simulation_actions(sim, gui, model, spawn_x, spawn_y, use_sim_time):
@@ -61,12 +62,25 @@ def simulation_actions(sim, gui, model, spawn_x, spawn_y, use_sim_time):
         arguments=['--ros-args', '-p', ['config_file:=', bridge_config]],
         condition=IfCondition(sim),
     )
-    robot_state_publisher = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(tb3_gazebo, 'launch',
-                         'robot_state_publisher.launch.py')),
+    # TurtleBot3's stock robot_state_publisher.launch.py sets
+    # ``frame_prefix='/'`` when its argument is empty, producing TF frames
+    # like ``/base_link`` and ``/base_scan`` with a leading slash.  LaserScan
+    # publishes ``base_scan`` without the slash, so RViz cannot align the scan
+    # with the map.  Launch robot_state_publisher directly without frame_prefix.
+    urdf_path = PathJoinSubstitution(
+        [tb3_gazebo, 'urdf', ['turtlebot3_', model, '.urdf']])
+    robot_description = ParameterValue(
+        Command(['cat ', urdf_path]), value_type=str)
+    robot_state_publisher = Node(
+        package='robot_state_publisher',
+        executable='robot_state_publisher',
+        name='robot_state_publisher',
+        output='screen',
+        parameters=[{
+            'use_sim_time': use_sim_time,
+            'robot_description': robot_description,
+        }],
         condition=IfCondition(sim),
-        launch_arguments={'use_sim_time': use_sim_time}.items(),
     )
 
     return [
