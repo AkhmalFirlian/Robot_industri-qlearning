@@ -11,7 +11,7 @@ Cara pakai:
 
 Perkiraan total durasi: **±10–12 menit** + tanya jawab.
 
-| Slide | Topik | Perkiraan waktu |
+| No | Topik | Waktu |
 |---|---|---:|
 | 1 | Cover | 30 detik |
 | 2 | Apa itu Reinforcement Learning? | 1 menit |
