@@ -208,8 +208,8 @@ Hasil training peta (`results_map/metrics.json`):
 |---|---|---:|---:|---:|
 | P1 | START → (2.00, 0.50) | 25 | 25 | 100% |
 | P2 | P1 → (0.00, 1.90) | 17 | 17 | 100% |
-| P3 | P2 → (-1.00, 2.75) | 6 | 6 | 100% |
-| P4 | P3 → (-2.25, -0.15) | 19 | 19 | 100% |
+| P3 | P2 → (-1.00, 1.75) | 5 | 5 | 100% |
+| P4 | P3 → (-2.25, -0.05) | 15 | 15 | 100% |
 
 File hasil: `results_map/map_route.png` (rute 4 goal di peta),
 `results_map/map_policy.png` (kebijakan Q-Learning),
@@ -259,7 +259,7 @@ Catatan:
 
 Uji headless dengan `autostart:=true` berhasil untuk keempat goal:
 `P1 SUCCEEDED (25 langkah, 4.52 m)`, `P2 SUCCEEDED (17 langkah, 2.69 m)`,
-`P3 SUCCEEDED (6 langkah, 1.41 m)`, `P4 SUCCEEDED (19 langkah, 3.37 m)`.
+`P3 SUCCEEDED (5 langkah, 1.09 m)`, `P4 SUCCEEDED (15 langkah, 2.30 m)`.
 Log lengkap ada di `results_map/turtlebot_mission_log.csv`.
 
 ### Mengubah atau membuat waypoint sendiri
@@ -276,8 +276,8 @@ Format:
 name,x,y,yaw_rad
 P1,2.0,0.5,2.5299
 P2,0.0,1.9,-2.9901
-P3,-1.0,2.75,-2.1795
-P4,-2.25,-0.15,0.1288
+P3,-1.0,1.75,-2.1795
+P4,-2.25,-0.05,0.1288
 ```
 
 - `x`, `y` = koordinat di frame `map` (meter).

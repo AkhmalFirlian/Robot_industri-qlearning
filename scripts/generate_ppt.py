@@ -1195,13 +1195,18 @@ def generate_pptx() -> Path:
         deck = Deck(doc, pages)
         deck.build()
 
-        if OUT_PATH.exists():
-            OUT_PATH.unlink()
+        # Store to a temporary file first, then atomically replace the target.
+        # This avoids failing when the user happens to have the PPTX open in
+        # LibreOffice Impress while regenerating.
+        tmp_out = OUT_PATH.with_name(OUT_PATH.stem + "_tmp.pptx")
+        if tmp_out.exists():
+            tmp_out.unlink()
         doc.storeToURL(
-            uno.systemPathToFileUrl(str(OUT_PATH)),
+            uno.systemPathToFileUrl(str(tmp_out)),
             (prop("FilterName", "Impress MS PowerPoint 2007 XML"),),
         )
         doc.close(True)
+        os.replace(tmp_out, OUT_PATH)
     finally:
         proc.terminate()
         try:
